@@ -28,6 +28,10 @@ order-analysis-skill/
 └── scripts/
     ├── check-cdp.sh              # 检查/启动 Chrome Debug 模式
     ├── check-agent-browser.sh    # 检查/安装 agent-browser 工具
+    ├── cdp-eval.js               # [新] 原生CDP实现（零依赖）
+    ├── cdp-eval-simple.js        # [新] 简化版（自动安装依赖）
+    ├── cdp-eval-curl.sh          # [新] curl版（零Node.js依赖）
+    ├── demo.js                   # [新] 使用演示脚本
     └── order-analysis.js         # 工单数据获取脚本模板
 ```
 
@@ -40,29 +44,53 @@ order-analysis-skill/
 - Google Chrome
 - Node.js（脚本会自动检查安装）
 
-### 2. 首次运行
+### 2. 选择执行方案
 
-在 Claude Code 中直接触发 Skill，或手动执行：
+本项目提供多种方案，适应不同企业环境：
+
+| 方案 | 依赖 | 安装要求 | 适用场景 |
+|------|------|----------|----------|
+| **cdp-eval.js** | 零外部依赖 | 仅需Node.js | **企业环境首选** |
+| **cdp-eval-simple.js** | chrome-remote-interface | Node.js + npm | 允许npm的环境 |
+| **cdp-eval-curl.sh** | curl, jq(可选) | Bash环境 | 极简环境 |
+| **agent-browser** | agent-browser全局安装 | Node.js + npm | 原始方案 |
+
+### 3. 企业环境方案（推荐）
+
+如果你的企业环境不允许安装全局npm包，使用**原生CDP实现**：
+
+```bash
+# 步骤 1: 启动 Chrome Debug 模式
+sh scripts/check-cdp.sh
+
+# 步骤 2: 打开工单系统（需要手动打开Chrome并访问）
+open -a "Google Chrome" "https://inner.example.com"
+# 然后在浏览器中完成登录
+
+# 步骤 3: 准备输出目录
+OUTPUT_DIR=".output/order-analysis/$(date +%Y%m%d-%H%M%S)"
+mkdir -p "$OUTPUT_DIR"
+
+# 步骤 4: 获取工单数据（使用原生CDP实现）
+node scripts/cdp-eval.js -f scripts/order-analysis.js > "$OUTPUT_DIR/order.json"
+
+# 步骤 5: AI 分析并生成报告
+# 此步骤由 Claude 自动完成，读取 order.json 并输出分析报告到 $OUTPUT_DIR/order_report.md
+```
+
+### 4. 原始方案（使用agent-browser）
+
+如果可以使用npm全局包：
 
 ```bash
 # 步骤 1: 前置检查
 sh scripts/check-cdp.sh
 sh scripts/check-agent-browser.sh
 
-# 步骤 2: 打开工单系统（替换为实际内网地址）
+# 步骤 2: 打开工单系统
 agent-browser --cdp 9222 open "https://inner.example.com"
 
-# 步骤 3: 人工登录系统（在打开的浏览器中完成登录）
-
-# 步骤 4: 准备输出目录
-OUTPUT_DIR=".output/order-analysis/$(date +%Y%m%d-%H%M%S)"
-mkdir -p "$OUTPUT_DIR"
-
-# 步骤 5: 获取工单数据
-agent-browser --cdp 9222 eval "$(cat scripts/order-analysis.js)" > "$OUTPUT_DIR/order.json"
-
-# 步骤 6: AI 分析并生成报告
-# 此步骤由 Claude 自动完成，读取 order.json 并输出分析报告到 $OUTPUT_DIR/order_report.md
+# 步骤 3-6: 同上
 ```
 
 ### 3. 配置工单数据源
